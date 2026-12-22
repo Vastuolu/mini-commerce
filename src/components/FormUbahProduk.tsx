@@ -1,13 +1,33 @@
 import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { KATEGORI_PRODUK } from "../constants";
-import type { Produk, UpdateProdukInput } from "../types";
-import { validasiFormProduk } from "../utils/validasiProduk";
+import type { Produk, ProdukInput, UpdateProdukInput } from "../types";
+import {
+  validasiFormProduk,
+  type ProdukInputErrors,
+} from "../utils/validasiProduk";
 
 interface FormUbahProdukProps {
   produk: Produk;
   sedangMenyimpan: boolean;
   onSimpan: (id: number, data: UpdateProdukInput) => Promise<void>;
   onBatal: () => void;
+}
+
+const URUTAN_FIELD: Array<keyof ProdukInput> = [
+  "nama",
+  "harga",
+  "kategori",
+  "deskripsi",
+];
+
+function kelasInput(adaError: boolean): string {
+  const dasar =
+    "min-h-11 w-full rounded border bg-white px-3 py-2 text-sm text-stone-900 caret-emerald-800 hover:border-stone-500 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:bg-stone-100 disabled:text-stone-500";
+
+  return adaError
+    ? `${dasar} border-orange-700 focus-visible:outline-orange-700`
+    : `${dasar} border-stone-400 focus-visible:outline-emerald-800`;
 }
 
 function FormUbahProduk({
@@ -21,6 +41,7 @@ function FormUbahProduk({
   const [harga, setHarga] = useState(String(produk.harga));
   const [kategori, setKategori] = useState(produk.kategori);
   const [deskripsi, setDeskripsi] = useState(produk.deskripsi);
+  const [errors, setErrors] = useState<ProdukInputErrors>({});
   const [pesanError, setPesanError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -31,16 +52,27 @@ function FormUbahProduk({
     }
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const bersihkanError = (field: keyof ProdukInputErrors) => {
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: undefined } : prev));
+  };
+
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     const hasil = validasiFormProduk({ nama, harga, kategori, deskripsi });
 
     if (!hasil.valid) {
-      setPesanError(Object.values(hasil.errors)[0] ?? "Mohon lengkapi semua field.");
+      setErrors(hasil.errors);
+      setPesanError(null);
+
+      const fieldPertama = URUTAN_FIELD.find((field) => hasil.errors[field]);
+      if (fieldPertama) {
+        document.getElementById(`ubah-${fieldPertama}`)?.focus();
+      }
       return;
     }
 
+    setErrors({});
     setPesanError(null);
 
     try {
@@ -70,59 +102,110 @@ function FormUbahProduk({
         }
       }}
     >
-      <form className="p-5" onSubmit={handleSubmit}>
-        <h2 id="judul-ubah-produk" className="text-lg font-semibold mb-4">
-          Ubah Produk
-        </h2>
+      <form noValidate className="p-5" onSubmit={handleSubmit}>
+        <div className="mb-4">
+          <h2
+            id="judul-ubah-produk"
+            className="text-lg font-semibold tracking-tight"
+          >
+            Ubah Produk
+          </h2>
+          <p className="mt-0.5 break-words text-sm text-stone-600">
+            Perbarui data {produk.nama}.
+          </p>
+        </div>
 
         {pesanError && (
           <p
             role="alert"
-            className="mb-3 rounded border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-900"
+            className="mb-4 rounded border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-900"
           >
             {pesanError}
           </p>
         )}
 
-        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="ubah-nama" className="text-sm font-semibold text-stone-700">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="ubah-nama"
+              className="text-sm font-semibold text-stone-700"
+            >
               Nama Produk
             </label>
             <input
               id="ubah-nama"
               type="text"
-              className="px-3 py-2 border border-stone-300 rounded text-sm hover:border-stone-400 focus-visible:outline-2 focus-visible:outline-emerald-800 focus-visible:outline-offset-1"
+              aria-invalid={errors.nama ? true : undefined}
+              aria-describedby={errors.nama ? "ubah-nama-error" : undefined}
+              className={kelasInput(Boolean(errors.nama))}
               value={nama}
-              onChange={(e) => setNama(e.target.value)}
+              onChange={(e) => {
+                setNama(e.target.value);
+                bersihkanError("nama");
+              }}
               disabled={sedangMenyimpan}
             />
+            {errors.nama && (
+              <p
+                id="ubah-nama-error"
+                className="text-xs font-medium text-orange-700"
+              >
+                {errors.nama}
+              </p>
+            )}
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="ubah-harga" className="text-sm font-semibold text-stone-700">
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="ubah-harga"
+              className="text-sm font-semibold text-stone-700"
+            >
               Harga (Rp)
             </label>
             <input
               id="ubah-harga"
               type="number"
+              inputMode="numeric"
               min="0"
-              className="px-3 py-2 border border-stone-300 rounded text-sm hover:border-stone-400 focus-visible:outline-2 focus-visible:outline-emerald-800 focus-visible:outline-offset-1"
+              aria-invalid={errors.harga ? true : undefined}
+              aria-describedby={errors.harga ? "ubah-harga-error" : undefined}
+              className={kelasInput(Boolean(errors.harga))}
               value={harga}
-              onChange={(e) => setHarga(e.target.value)}
+              onChange={(e) => {
+                setHarga(e.target.value);
+                bersihkanError("harga");
+              }}
               disabled={sedangMenyimpan}
             />
+            {errors.harga && (
+              <p
+                id="ubah-harga-error"
+                className="text-xs font-medium text-orange-700"
+              >
+                {errors.harga}
+              </p>
+            )}
           </div>
 
-          <div className="flex flex-col gap-1">
-            <label htmlFor="ubah-kategori" className="text-sm font-semibold text-stone-700">
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="ubah-kategori"
+              className="text-sm font-semibold text-stone-700"
+            >
               Kategori
             </label>
             <select
               id="ubah-kategori"
-              className="px-3 py-2 border border-stone-300 rounded text-sm cursor-pointer hover:border-stone-400 focus-visible:outline-2 focus-visible:outline-emerald-800 focus-visible:outline-offset-1"
+              aria-invalid={errors.kategori ? true : undefined}
+              aria-describedby={
+                errors.kategori ? "ubah-kategori-error" : undefined
+              }
+              className={`${kelasInput(Boolean(errors.kategori))} cursor-pointer`}
               value={kategori}
-              onChange={(e) => setKategori(e.target.value)}
+              onChange={(e) => {
+                setKategori(e.target.value);
+                bersihkanError("kategori");
+              }}
               disabled={sedangMenyimpan}
             >
               {KATEGORI_PRODUK.map((kat) => (
@@ -131,20 +214,46 @@ function FormUbahProduk({
                 </option>
               ))}
             </select>
+            {errors.kategori && (
+              <p
+                id="ubah-kategori-error"
+                className="text-xs font-medium text-orange-700"
+              >
+                {errors.kategori}
+              </p>
+            )}
           </div>
 
-          <div className="flex flex-col gap-1 col-span-2 max-sm:col-span-1">
-            <label htmlFor="ubah-deskripsi" className="text-sm font-semibold text-stone-700">
+          <div className="flex flex-col gap-1.5 sm:col-span-2">
+            <label
+              htmlFor="ubah-deskripsi"
+              className="text-sm font-semibold text-stone-700"
+            >
               Deskripsi
             </label>
             <textarea
               id="ubah-deskripsi"
               rows={3}
-              className="px-3 py-2 border border-stone-300 rounded text-sm hover:border-stone-400 focus-visible:outline-2 focus-visible:outline-emerald-800 focus-visible:outline-offset-1 resize-y"
+              aria-invalid={errors.deskripsi ? true : undefined}
+              aria-describedby={
+                errors.deskripsi ? "ubah-deskripsi-error" : undefined
+              }
+              className={`${kelasInput(Boolean(errors.deskripsi))} resize-y`}
               value={deskripsi}
-              onChange={(e) => setDeskripsi(e.target.value)}
+              onChange={(e) => {
+                setDeskripsi(e.target.value);
+                bersihkanError("deskripsi");
+              }}
               disabled={sedangMenyimpan}
             />
+            {errors.deskripsi && (
+              <p
+                id="ubah-deskripsi-error"
+                className="text-xs font-medium text-orange-700"
+              >
+                {errors.deskripsi}
+              </p>
+            )}
           </div>
         </div>
 
@@ -153,14 +262,14 @@ function FormUbahProduk({
             type="button"
             onClick={onBatal}
             disabled={sedangMenyimpan}
-            className="rounded border border-stone-300 px-3 py-2 text-sm font-semibold text-stone-700 cursor-pointer hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-stone-500 focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:text-stone-400"
+            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded border border-stone-400 px-4 text-sm font-semibold text-stone-700 transition-colors duration-150 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-600 disabled:cursor-not-allowed disabled:text-stone-400"
           >
             Batal
           </button>
           <button
             type="submit"
             disabled={sedangMenyimpan}
-            className="rounded bg-emerald-800 px-4 py-2 text-sm font-semibold text-white cursor-pointer hover:bg-emerald-900 active:bg-emerald-950 focus-visible:outline-2 focus-visible:outline-emerald-800 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:bg-stone-400"
+            className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded bg-emerald-800 px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-emerald-900 active:bg-emerald-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 disabled:cursor-not-allowed disabled:bg-stone-400"
           >
             {sedangMenyimpan ? "Menyimpan..." : "Simpan Perubahan"}
           </button>

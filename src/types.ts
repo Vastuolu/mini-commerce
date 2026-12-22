@@ -11,3 +11,20 @@ export interface Produk {
 export type ProdukInput = Omit<Produk, "id" | "createdAt" | "updatedAt">;
 
 export type UpdateProdukInput = Partial<ProdukInput>;
+
+export interface StatistikKategori {
+  kategori: string;
+  jumlahProduk: number;
+  totalNilai: number;
+}
+
+export interface StatistikProduk {
+  totalProduk: number;
+  totalNilai: number;
+  rataRataHarga: number;
+  hargaTermurah: number;
+  hargaTermahal: number;
+  perKategori: StatistikKategori[];
+}
+
+export type UrutanProduk = "terbaru" | "nama-az" | "harga-rendah" | "harga-tinggi";

@@ -1,4 +1,9 @@
-import type { Produk, ProdukInput, UpdateProdukInput } from "../types";
+import type {
+  Produk,
+  ProdukInput,
+  StatistikProduk,
+  UpdateProdukInput,
+} from "../types";
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL ?? "http://localhost:3000").replace(
   /\/$/,
@@ -44,8 +49,18 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
-export function ambilProduk(): Promise<Produk[]> {
-  return request<Produk[]>("/produk");
+export function ambilProduk(kategori?: string): Promise<Produk[]> {
+  const query = kategori ? `?kategori=${encodeURIComponent(kategori)}` : "";
+
+  return request<Produk[]>(`/produk${query}`);
+}
+
+export function ambilProdukById(id: number): Promise<Produk> {
+  return request<Produk>(`/produk/${id}`);
+}
+
+export function ambilStatistik(): Promise<StatistikProduk> {
+  return request<StatistikProduk>("/produk/statistik");
 }
 
 export function tambahProduk(data: ProdukInput): Promise<Produk> {

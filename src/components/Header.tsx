@@ -4,14 +4,16 @@ interface HeaderProps {
 
 function Header({ jumlahProduk }: HeaderProps) {
   return (
-    <header className="bg-emerald-800 text-white px-6 py-5">
-      <div className="flex items-baseline gap-3 flex-wrap">
-        <h1 className="text-xl font-bold tracking-tight">Mini Commerce</h1>
-        <p className="text-sm text-emerald-200">Katalog Produk Elektronik</p>
+    <header className="bg-emerald-800 text-white">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-5 sm:px-6 lg:px-8">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold tracking-tight">Mini Commerce</h1>
+          <p className="text-sm text-emerald-200">Katalog Produk Elektronik</p>
+        </div>
         {jumlahProduk > 0 && (
-          <span className="ml-auto text-sm text-emerald-200">
+          <p className="ml-auto rounded-full bg-emerald-900/70 px-3 py-1 text-sm font-medium text-emerald-50 tabular-nums">
             {jumlahProduk} produk tersedia
-          </span>
+          </p>
         )}
       </div>
     </header>
