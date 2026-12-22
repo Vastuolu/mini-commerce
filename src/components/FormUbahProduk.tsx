@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { KATEGORI_PRODUK } from "../constants";
 import type { Produk, UpdateProdukInput } from "../types";
+import { validasiFormProduk } from "../utils/validasiProduk";
 
 interface FormUbahProdukProps {
   produk: Produk;
@@ -7,15 +9,6 @@ interface FormUbahProdukProps {
   onSimpan: (id: number, data: UpdateProdukInput) => Promise<void>;
   onBatal: () => void;
 }
-
-const kategoriList = [
-  "Smartphone",
-  "Laptop",
-  "Tablet",
-  "Aksesoris",
-  "Audio",
-  "Kamera",
-];
 
 function FormUbahProduk({
   produk,
@@ -41,20 +34,17 @@ function FormUbahProduk({
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!nama.trim() || !harga || !deskripsi.trim()) {
-      setPesanError("Mohon lengkapi semua field.");
+    const hasil = validasiFormProduk({ nama, harga, kategori, deskripsi });
+
+    if (!hasil.valid) {
+      setPesanError(Object.values(hasil.errors)[0] ?? "Mohon lengkapi semua field.");
       return;
     }
 
     setPesanError(null);
 
     try {
-      await onSimpan(produk.id, {
-        nama: nama.trim(),
-        harga: Number(harga),
-        kategori,
-        deskripsi: deskripsi.trim(),
-      });
+      await onSimpan(produk.id, hasil.data);
       onBatal();
     } catch (error) {
       setPesanError(
@@ -135,7 +125,7 @@ function FormUbahProduk({
               onChange={(e) => setKategori(e.target.value)}
               disabled={sedangMenyimpan}
             >
-              {kategoriList.map((kat) => (
+              {KATEGORI_PRODUK.map((kat) => (
                 <option key={kat} value={kat}>
                   {kat}
                 </option>

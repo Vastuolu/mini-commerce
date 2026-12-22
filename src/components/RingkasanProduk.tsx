@@ -1,14 +1,13 @@
 import type { Produk } from "../types";
 import { formatRupiah } from "../utils/moneyFormat";
+import { hitungRingkasan } from "../utils/ringkasanProduk";
 
 interface RingkasanProdukProps {
   produkList: Produk[];
 }
 
 function RingkasanProduk({ produkList }: RingkasanProdukProps) {
-  const jumlah = produkList.length;
-  const totalHarga = produkList.reduce((acc, p) => acc + p.harga, 0);
-  const rataRata = jumlah > 0 ? Math.round(totalHarga / jumlah) : 0;
+  const { jumlah, totalHarga, rataRata } = hitungRingkasan(produkList);
 
   return (
     <section className="mb-8">
