@@ -1,3 +1,4 @@
+import { memo, useMemo } from "react";
 import type { Produk } from "../types";
 import { formatRupiah } from "../utils/moneyFormat";
 import { hitungRingkasan } from "../utils/ringkasanProduk";
@@ -6,8 +7,13 @@ interface RingkasanProdukProps {
   produkList: Produk[];
 }
 
-function RingkasanProduk({ produkList }: RingkasanProdukProps) {
-  const { jumlah, totalHarga, rataRata } = hitungRingkasan(produkList);
+const RingkasanProduk = memo(function RingkasanProduk({
+  produkList,
+}: RingkasanProdukProps) {
+  const { jumlah, totalHarga, rataRata } = useMemo(
+    () => hitungRingkasan(produkList),
+    [produkList],
+  );
 
   return (
     <section className="mb-8">
@@ -34,6 +40,6 @@ function RingkasanProduk({ produkList }: RingkasanProdukProps) {
       </div>
     </section>
   );
-}
+});
 
 export default RingkasanProduk;

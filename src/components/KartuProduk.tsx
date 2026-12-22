@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { Produk } from "../types";
 import { formatRupiah } from "../utils/moneyFormat";
 
@@ -7,8 +8,11 @@ interface KartuProdukProps {
   onHapus: (id: number) => void;
 }
 
-function KartuProduk({ produk, onUbah, onHapus }: KartuProdukProps) {
-
+const KartuProduk = memo(function KartuProduk({
+  produk,
+  onUbah,
+  onHapus,
+}: KartuProdukProps) {
   return (
     <article className="bg-white rounded-md border border-stone-200 p-4 flex flex-col hover:border-stone-400">
       <div className="mb-2">
@@ -39,6 +43,6 @@ function KartuProduk({ produk, onUbah, onHapus }: KartuProdukProps) {
       </div>
     </article>
   );
-}
+});
 
 export default KartuProduk;

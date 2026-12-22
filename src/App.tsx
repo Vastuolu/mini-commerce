@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import Header from "./components/Header";
 import RingkasanProduk from "./components/RingkasanProduk";
 import FormTambahProduk from "./components/FormTambahProduk";
-import FormUbahProduk from "./components/FormUbahProduk";
 import DaftarProduk from "./components/DaftarProduk";
 import type { Produk, ProdukInput, UpdateProdukInput } from "./types";
 import { ambilProduk, hapusProduk, tambahProduk, ubahProduk } from "./api/produk";
+
+const FormUbahProduk = lazy(() => import("./components/FormUbahProduk"));
 
 function App() {
   const [produkList, setProdukList] = useState<Produk[]>([]);
@@ -42,7 +43,7 @@ function App() {
     };
   }, []);
 
-  const muatProduk = async () => {
+  const muatProduk = useCallback(async () => {
     try {
       setProdukList(await ambilProduk());
       setPesanError(null);
@@ -51,15 +52,15 @@ function App() {
     } finally {
       setMemuat(false);
     }
-  };
+  }, []);
 
-  const handleCobaLagi = () => {
+  const handleCobaLagi = useCallback(() => {
     setMemuat(true);
     setPesanError(null);
     void muatProduk();
-  };
+  }, [muatProduk]);
 
-  const handleTambahProduk = async (produkBaru: ProdukInput) => {
+  const handleTambahProduk = useCallback(async (produkBaru: ProdukInput) => {
     setMenyimpan(true);
     setPesanError(null);
 
@@ -73,23 +74,26 @@ function App() {
     } finally {
       setMenyimpan(false);
     }
-  };
+  }, []);
 
-  const handleUbahProduk = async (id: number, data: UpdateProdukInput) => {
-    setMenyimpanEdit(true);
-    setPesanError(null);
+  const handleUbahProduk = useCallback(
+    async (id: number, data: UpdateProdukInput) => {
+      setMenyimpanEdit(true);
+      setPesanError(null);
 
-    try {
-      const produkDiperbarui = await ubahProduk(id, data);
-      setProdukList((prev) =>
-        prev.map((produk) => (produk.id === id ? produkDiperbarui : produk)),
-      );
-    } finally {
-      setMenyimpanEdit(false);
-    }
-  };
+      try {
+        const produkDiperbarui = await ubahProduk(id, data);
+        setProdukList((prev) =>
+          prev.map((produk) => (produk.id === id ? produkDiperbarui : produk)),
+        );
+      } finally {
+        setMenyimpanEdit(false);
+      }
+    },
+    [],
+  );
 
-  const handleHapusProduk = async (id: number) => {
+  const handleHapusProduk = useCallback(async (id: number) => {
     if (!window.confirm("Hapus produk ini dari katalog?")) {
       return;
     }
@@ -102,7 +106,15 @@ function App() {
     } catch (error) {
       setPesanError(error instanceof Error ? error.message : "Gagal menghapus produk.");
     }
-  };
+  }, []);
+
+  const handlePilihUbah = useCallback((produk: Produk) => {
+    setProdukDiedit(produk);
+  }, []);
+
+  const handleBatalUbah = useCallback(() => {
+    setProdukDiedit(null);
+  }, []);
 
   return (
     <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900">
@@ -137,7 +149,7 @@ function App() {
             />
             <DaftarProduk
               produkList={produkList}
-              onUbah={(produk) => setProdukDiedit(produk)}
+              onUbah={handlePilihUbah}
               onHapus={handleHapusProduk}
             />
           </>
@@ -145,12 +157,14 @@ function App() {
       </main>
 
       {produkDiedit && (
-        <FormUbahProduk
-          produk={produkDiedit}
-          sedangMenyimpan={menyimpanEdit}
-          onSimpan={handleUbahProduk}
-          onBatal={() => setProdukDiedit(null)}
-        />
+        <Suspense fallback={null}>
+          <FormUbahProduk
+            produk={produkDiedit}
+            sedangMenyimpan={menyimpanEdit}
+            onSimpan={handleUbahProduk}
+            onBatal={handleBatalUbah}
+          />
+        </Suspense>
       )}
     </div>
   );
