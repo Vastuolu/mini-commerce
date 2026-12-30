@@ -28,3 +28,8 @@ export interface StatistikProduk {
 }
 
 export type UrutanProduk = "terbaru" | "nama-az" | "harga-rendah" | "harga-tinggi";
+
+export interface HasilEkstrakProdukAI {
+  data: ProdukInput;
+  peringatan: string[];
+}
